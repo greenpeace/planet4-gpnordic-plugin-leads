@@ -265,7 +265,7 @@ $layouts_data = array(
 <style>
     /* hide overflowing background on editor screen */
     .acf-block-component.acf-block-body .acf-block-preview {
-        max-width: 70vw !important;
+        max-width: 100%;
         overflow: hidden;
     }
 
