@@ -81,17 +81,10 @@
     }
   }
 
-  /* Implementing the winning A/B test */
 
-  // a.button--share {
-  //   width: 64px;
-  //   height: 64px;
-  //   display: flex;
-  //   justify-content: center;
-  //   align-items: center;
-  //   border-radius: 100%;
-  //   cursor: pointer;
-  // }
+  .button--share {
+    max-height: 3.4rem;
+  }
 
 
   #copy-link,

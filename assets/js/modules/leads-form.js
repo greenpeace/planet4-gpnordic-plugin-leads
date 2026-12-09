@@ -497,6 +497,7 @@
                                     event: "uaevent",
                                     eventAction: "Facebook",
                                     eventCategory: "Social Share",
+                                    share_plugin: "Lead Plugin",
                                   });
                               });
                             });
@@ -654,6 +655,7 @@
                 event: "uaEvent",
                 eventAction: dynamicValue,
                 eventCategory: "Social share",
+                share_plugin: "Lead Plugin"
               };
               break;
             case "donation":

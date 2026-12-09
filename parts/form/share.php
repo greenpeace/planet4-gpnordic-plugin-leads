@@ -26,8 +26,8 @@ switch ($checkLanguage) {
 }
 
 $onFbClick = $form_type === 'multistep' ? "completeMultistep($step_index), pushDataLayer('action_share', 'Facebook')" : "";
-$onWaClick = $form_type === 'multistep' ? "completeMultistep($step_index), pushDataLayer('action_share', 'Whatsapp')" : "";
-
+$onWaClick = "pushDataLayer('action_share', 'Whatsapp')";
+if ($form_type === 'multistep') {$onWaClick = "completeMultistep($step_index), $onWaClick";}
 $share_url_copy_link = "$url?utm_source=copy_link&utm_medium=share_button";
 $share_url_facebook = "$url?utm_source=facebook.com%26utm_medium=share_button";
 $share_url_whatsapp = "$url?utm_source=whatsapp.com%26utm_medium=share_button";
