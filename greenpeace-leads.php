@@ -4,7 +4,7 @@
  * Plugin Name: Greenpeace - Leads
  * Description: Petition with Gutenberg blocks
  * Plugin URI:
- * Version: 1.1.17
+ * Version: 1.1.19
  * Php Version: 8.3
  *
  * Author: Simma Lugnt
