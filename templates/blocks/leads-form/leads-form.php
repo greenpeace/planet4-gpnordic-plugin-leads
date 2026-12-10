@@ -20,24 +20,82 @@ $className = 'leads-form';
 if (!empty($block['className'])) {
     $className .= ' ' . $block['className'];
 }
-$form_id = get_field('form');
+// $form_id = get_field('form');
+// Get the form ID directly from the block data.
+$form_id = get_field('form') ?: ($block['data']['form'] ?? null);
+
+// Stop rendering if no valid form has been selected.
+// if (!$form_id || !get_post($form_id)) {
+//     if ($is_preview) {
+//         echo '<p>Please select a published form for this block.</p>';
+//     }
+
+//     return;
+// }
+// $form_id = $block['data']['form']
+//     ?? $block['data']['field_petition_form_block_form']
+//     ?? null;
+
+$form_status = $form_id ? get_post_status($form_id) : false;
+
+$is_url_preview = isset($_GET['preview_leads_form'])
+    && (int) $_GET['preview_leads_form'] === (int) $form_id;
+
+$is_editor = current_user_can('edit_posts');
+$is_acf_preview = !empty($is_preview);
+
+$allow_unpublished = $is_url_preview || $is_editor || $is_acf_preview;
+
+if (
+    $form_id &&
+    (
+        !$form_status ||
+        ($form_status !== 'publish' && !$allow_unpublished)
+    )
+) {
+    echo '<div class="leads-form-error">Form unavailable. Please select a published form (expect a slight delay in the editor preview while refreshing).</div>';
+    return;
+}
 
 // Get "Display" (size/format)
-$display = get_field('display');
+$display = get_field('display') ?: '';
 
-$form_settings = get_field('form_settings', $form_id) ?: [];
-$form_status = get_post_status($form_id);
-$hero_settings = get_field('hero_settings', $form_id) ?: [];
-$thank_you_settings = get_field('thank_you_settings', $form_id) ?: [];
-$form_styles = get_field('form_styles', $form_id) ?: [];
-$extra_options = get_field('extra_options', $form_id) ?: [];
-$form_fields_translations = get_field('form_fields_translations', 'options') ?: [];
+$form_settings = get_field('form_settings', $form_id);
+// $form_status = get_post_status($form_id);
+$hero_settings = get_field('hero_settings', $form_id);
+$thank_you_settings = get_field('thank_you_settings', $form_id);
+// $form_styles = get_field('form_styles', $form_id);
+// $form_styles = is_array($form_styles) ? $form_styles : [];
+// $colors = isset($form_styles['colors']) && is_array($form_styles['colors'])
+//     ? $form_styles['colors']
+//     : [];
+// $extra_options = get_field('extra_options', $form_id);
+// $form_fields_translations = get_field('form_fields_translations', 'options');
+$form_styles = get_field('form_styles', $form_id);
+$form_styles = is_array($form_styles) ? $form_styles : [];
 
+// Safely extract colors array
+$colors = (isset($form_styles['colors']) && is_array($form_styles['colors']))
+    ? $form_styles['colors']
+    : [];
+
+$extra_options = get_field('extra_options', $form_id);
+$form_fields_translations = get_field('form_fields_translations', 'options');
+
+// Ensure all ACF group arrays are safely initialized as arrays
+$form_settings             = is_array($form_settings) ? $form_settings : [];
+$hero_settings             = is_array($hero_settings) ? $hero_settings : [];
+$thank_you_settings        = is_array($thank_you_settings) ? $thank_you_settings : [];
+$form_styles               = is_array($form_styles) ? $form_styles : [];
+$extra_options             = is_array($extra_options) ? $extra_options : [];
+$form_fields_translations = is_array($form_fields_translations) ? $form_fields_translations : [];
 
 // Background Image
 $background_image = get_the_post_thumbnail_url($form_id, 'large');
 // Small screen Image
-$small_screen_image = $extra_options['small_screen_image'] ?? null;
+$small_screen_image = is_array($extra_options)
+    ? ($extra_options['small_screen_image'] ?? false)
+    : false;
 
 // Colors
 $brand_green_light = "#73BE1E";
@@ -45,43 +103,63 @@ $brand_green_dark = "#005C42";
 $colors = $form_styles['colors'] ?? [];
 
 // Primary color
-if (!empty($colors['form_headline']) && $colors['form_headline'] != false) {
-    $primary_color = $form_styles['colors']['form_headline'];
-} else {
-    $primary_color = $brand_green_light;
-}
-// Secondary color
-if (!empty($colors['cta_background']) && $form_styles['colors']['cta_background'] != false) {
-    $secondary_color = $form_styles['colors']['cta_background'];
-} elseif (!empty($colors['form_headline']) && $form_styles['colors']['form_headline'] != false) {
+// if (isset($form_styles['colors']['form_headline']) && $form_styles['colors']['form_headline'] != false) {
+//     $primary_color = $form_styles['colors']['form_headline'];
+// } else {
+//     $primary_color = $brand_green_light;
+// }
+$primary_color = !empty($colors['form_headline']) 
+    ? $colors['form_headline'] 
+    : $brand_green_light;
+
+// Secondary/background overlay color
+// if (isset($form_styles['colors']['cta_background']) && $form_styles['colors']['cta_background'] != false) {
+//     $secondary_color = $form_styles['colors']['cta_background'];
+// } elseif (isset($form_styles['colors']['form_headline']) && $form_styles['colors']['form_headline'] != false) {
+//     $secondary_color = GPPL4\hexToHsl(str_replace('#', '', $primary_color));
+// } else {
+//     $secondary_color = $brand_green_dark;
+// }
+if (!empty($colors['cta_background'])) {
+    $secondary_color = $colors['cta_background'];
+} elseif (!empty($colors['form_headline'])) {
     $secondary_color = GPPL4\hexToHsl(str_replace('#', '', $primary_color));
 } else {
-    $secondary_color = $brand_green_dark;
+    $secondary_color = $brand_green_dark; // Safe fallback when empty
 }
 
 // Dark mode
-$theme_option = $form_styles['colors']['theme'] ?? '';
-$theme = (isset($theme_option) && $theme_option != false) ? $theme_option : '';
+// $theme_option = $form_styles['colors']['theme'];
+// $theme = (isset($theme_option) && $theme_option != false) ? $theme_option : '';
+$theme_option = $colors['theme'] ?? false;
+$theme        = $theme_option ?: '';
 
 
 // CTA text color
-if (!empty($colors['cta_text']) && $form_styles['colors']['cta_text'] != false) {
-    $cta_text_color = $form_styles['colors']['cta_text'];
-} elseif ($theme_option == 'dark') {
-    $cta_text_color = $secondary_color;
-} else {
-    $cta_text_color = '#ffffff';
-}
+// if (isset($form_styles['colors']['cta_text']) && $form_styles['colors']['cta_text'] != false) {
+//     $cta_text_color = $form_styles['colors']['cta_text'];
+// } elseif ($theme_option == 'dark') {
+//     $cta_text_color = $secondary_color;
+// } else {
+//     $cta_text_color = '#ffffff';
+// }
+$cta_text_color = !empty($colors['cta_text']) 
+    ? $colors['cta_text'] 
+    : ($theme_option === 'dark' ? $secondary_color : '#ffffff');
 
 // Errors and successes color
-$error_color = isset($form_styles['colors']['error']) ? $form_styles['colors']['error'] : "#FF785A";
-$success_color = isset($form_styles['colors']['success']) ? $form_styles['colors']['success'] : "#73BE1E";
-
+// $error_color = isset($form_styles['colors']['error']) ? $form_styles['colors']['error'] : "#FF785A";
+// $success_color = isset($form_styles['colors']['success']) ? $form_styles['colors']['success'] : "#73BE1E";
+$error_color   = !empty($colors['error']) ? $colors['error'] : "#FF785A";
+$success_color = !empty($colors['success']) ? $colors['success'] : "#73BE1E";
 
 // Opacity
-$opacity = (isset($form_styles['opacity']) && $form_styles['opacity'] != false) ? 'opacity--' . $form_styles['opacity'] : 'opacity--50';
+$opacity = !empty($form_styles['opacity']) 
+    ? 'opacity--' . $form_styles['opacity'] 
+    : 'opacity--50';
 
 // Alignment
+// $align = $form_styles['placement'];
 $align = $form_styles['placement'] ?? '';
 
 // Url
@@ -90,7 +168,8 @@ $url = get_the_permalink();
 // Form type 
 $form_type = get_field('form_type', $form_id);
 // Multistep: steps
-$steps = get_field('steps', $form_id) ?: [];
+$steps = get_field('steps', $form_id);
+$steps = is_array($steps) ? $steps : [];
 $multistep_count = $steps && $steps['step'] ? count($steps['step']) + 2 : 0;
 
 $has_multisteps = $form_type === 'multistep';
@@ -98,8 +177,8 @@ $has_multisteps = $form_type === 'multistep';
 // Prepare data arrays for partials
 $content_data = array(
     'form_type' => $form_type,
-    'headline' => $hero_settings['headline'],
-    'description' => $hero_settings['description']
+    'headline' => $hero_settings['headline'] ?? '',
+    'description' => $hero_settings['description'] ?? ''
 );
 $form_data = array(
     'form_type' => $form_type,
@@ -109,12 +188,12 @@ $form_data = array(
     'display' => $display
 );
 $thank_you_data = array(
-    'form_type' => $form_type,
-    'share_button_caption' => $has_multisteps ? $steps['thank_you_share_button_caption'] : null,
-    'skip_button_caption' => $has_multisteps ? $steps['thank_you_skip_button_caption'] : null,
-    'share_go_to_step' => $has_multisteps ? 1 : null,
-    'skip_go_to_step' => $has_multisteps ? 2 : null,
-    'description' => $has_multisteps ? $steps['thank_you_description'] : $thank_you_settings['description'],
+    'form_type'            => $form_type,
+    'share_button_caption' => $has_multisteps ? ($steps['thank_you_share_button_caption'] ?? '') : null,
+    'skip_button_caption'  => $has_multisteps ? ($steps['thank_you_skip_button_caption'] ?? '') : null,
+    'share_go_to_step'     => $has_multisteps ? 1 : null,
+    'skip_go_to_step'      => $has_multisteps ? 2 : null,
+    'description'          => $has_multisteps ? ($steps['thank_you_description'] ?? '') : ($thank_you_settings['description'] ?? ''),
 );
 $counter_data = array(
     'form_settings' => $form_settings,
@@ -188,7 +267,7 @@ $layouts_data = array(
 <style>
     /* hide overflowing background on editor screen */
     .acf-block-component.acf-block-body .acf-block-preview {
-        max-width: 70vw !important;
+        max-width: 100%;
         overflow: hidden;
     }
 
@@ -618,11 +697,11 @@ JS;
         heroDescription: <?php echo json_encode(wp_strip_all_tags(trim(preg_replace('/\s\s+/', ' ', $hero_settings['description'] ?? '')))); ?>,
         display: "<?php echo $display; ?>",
         formStyle: '<?php echo $form_settings['collapse_inputs']; ?>',
-        enableCounter: '<?php echo $form_settings['enable_counter']; ?>',
-        counter: <?php echo (int)(get_post_meta($form_id, 'count', true) ?: 0) + (int)$form_settings['counter']; ?>,
-        counterGoalValue: '<?php echo $form_settings['counter_goal_value']; ?>',
-        counterApiEndpoints: [<?php echo $form_settings['counter_api-endpoints'] ? join(',', array_map(function ($url) {
-                                    return "\"${url['endpoint']}\"";
+        enableCounter: '<?php echo $form_settings['enable_counter'] ?? ''; ?>',
+        counter: <?php echo (int)(get_post_meta($form_id, 'count', true) ?: 0) + (int)($form_settings['counter'] ?? 0); ?>,
+        counterGoalValue: '<?php echo $form_settings['counter_goal_value'] ?? ''; ?>',
+        counterApiEndpoints: [<?php echo !empty($form_settings['counter_api-endpoints']) ? join(',', array_map(function ($url) {
+                                    return '"' . esc_js($url['endpoint'] ?? '') . '"';
                                 }, $form_settings['counter_api-endpoints'])) : ''; ?>],
         sourceCode: '<?php echo trim($form_settings['source_code'], " \t\n\r\0\x0B"); ?>',
         readMore: '<?php echo $form_fields_translations['read_more']; ?>',
