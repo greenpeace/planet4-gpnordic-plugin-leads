@@ -86,11 +86,16 @@
     max-height: 3.4rem;
   }
 
-
   #copy-link,
   #whatsapp {
     font-family: $body-font-family;
     cursor: pointer;
+  }
+
+  @media only screen and (min-width: $leads--medium) {
+    .leads-form__share__icons {
+      flex-wrap: nowrap;
+    }
   }
 
 }
